@@ -2,8 +2,8 @@
 require_once __DIR__ . '/includes/auth.php';
 require_login();
 if (current_user()['role'] !== 'student') {
-    if (is_admin()) redirect('admin/index.php');
-    redirect('owner/index.php');
+    http_response_code(403);
+    die('Forbidden: students only.');
 }
 
 $date = $_GET['date'] ?? date('Y-m-d');

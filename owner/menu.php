@@ -1,10 +1,14 @@
 <?php
 require_once __DIR__ . '/../includes/auth.php';
 require_login();
-if (!is_owner()) redirect(BASE_URL . 'admin/index.php');
+if (!is_owner()) {
+    http_response_code(403);
+    die('Forbidden: stall owners only.');
+}
 
 $stallId = my_stall_id();
 if (!$stallId) die('No stall assigned.');
+
 $stmt = $pdo->prepare('SELECT * FROM stalls WHERE id = ?');
 $stmt->execute([$stallId]);
 $stall = $stmt->fetch();
@@ -12,9 +16,11 @@ $stall = $stmt->fetch();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $act = $_POST['action'] ?? '';
+
     if ($act === 'add') {
         $pdo->prepare('INSERT INTO menu_items (stall_id, name, description, price, daily_capacity) VALUES (?,?,?,?,?)')
             ->execute([$stallId, $_POST['name'], $_POST['description'], (float)$_POST['price'], (int)$_POST['daily_capacity']]);
+        log_activity($pdo, 'Added Menu Item', $_POST['name']);
         flash('Item added.');
     } elseif ($act === 'update') {
         $pdo->prepare('UPDATE menu_items SET name=?, description=?, price=?, daily_capacity=?, is_available=? WHERE id=? AND stall_id=?')
@@ -24,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->prepare('DELETE FROM menu_items WHERE id = ? AND stall_id = ?')->execute([(int)$_POST['id'], $stallId]);
         flash('Item deleted.');
     }
-    redirect(BASE_URL . 'owner/menu.php');
+    header('Location: menu.php'); exit;
 }
 
 $stmt = $pdo->prepare('SELECT * FROM menu_items WHERE stall_id = ? ORDER BY name');

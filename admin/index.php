@@ -1,7 +1,10 @@
 <?php
 require_once __DIR__ . '/../includes/auth.php';
 require_login();
-if (!is_admin()) { if (is_owner()) redirect(BASE_URL . 'owner/index.php'); redirect(BASE_URL . 'dashboard.php'); }
+if (!is_admin()) {
+    http_response_code(403);
+    die('Forbidden: admins only.');
+}
 
 $stats = $pdo->query(
     "SELECT
@@ -60,7 +63,7 @@ require __DIR__ . '/../includes/header.php';
 <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
   <div class="bg-white border border-[#E4BEB9] rounded-lg p-6 text-center"><div class="font-bold text-3xl font-mono text-[#93000B]"><?= (int)$stats['open_today'] ?></div><div class="text-xs text-[#5B403D]">Open orders today</div></div>
   <div class="bg-white border border-[#E4BEB9] rounded-lg p-6 text-center"><div class="font-bold text-3xl font-mono text-[#93000B]"><?= (int)$stats['picked_today'] ?></div><div class="text-xs text-[#5B403D]">Picked up today</div></div>
-  <div class="bg-white border border-[#E4BEB9] rounded-lg p-6 text-center"><div class="font-bold text-3xl font-mono text-[#93000B]"><?= (int)$stats['picked_total'] ?></div><div class="text-xs text-[#5B403D]">Total picked up (all time)</div></div>
+  <div class="bg-white border border-[#E4BEB9] rounded-lg p-6 text-center"><div class="font-bold text-3xl font-mono text-[#93000B]"><?= (int)$stats['picked_total'] ?></div><div class="text-xs text-[#5B403D]">Total picked up</div></div>
   <div class="bg-white border border-[#E4BEB9] rounded-lg p-6 text-center"><div class="font-bold text-3xl font-mono text-[#93000B]"><?= (int)$stats['students'] ?></div><div class="text-xs text-[#5B403D]">Registered students</div></div>
 </section>
 

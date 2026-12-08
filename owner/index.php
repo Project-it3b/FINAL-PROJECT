@@ -1,7 +1,10 @@
 <?php
 require_once __DIR__ . '/../includes/auth.php';
 require_login();
-if (!is_owner()) { if (is_admin()) redirect(BASE_URL . 'admin/index.php'); redirect(BASE_URL . 'dashboard.php'); }
+if (!is_owner()) {
+    http_response_code(403);
+    die('Forbidden: stall owners only.');
+}
 
 $stallId = my_stall_id();
 if (!$stallId) die('No stall assigned.');
@@ -22,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($act === 'mark_ready') {
         $pdo->prepare("UPDATE orders SET status='ready' WHERE id=? AND status='pending'")->execute([$oid]);
         log_activity($pdo, 'Updated Order Status', "Order #$oid marked ready");
-        flash("Order #$oid is READY. Enter the pickup code below to complete it.");
+        flash("Order #$oid is READY. Enter the pickup code to complete it.");
     } elseif ($act === 'verify_pickup') {
         $code = strtoupper(trim($_POST['pickup_code'] ?? ''));
         $chk = $pdo->prepare(
@@ -49,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->prepare('UPDATE stalls SET is_open = 1 - is_open WHERE id = ?')->execute([$stallId]);
         flash('Stall updated.');
     }
-    redirect(BASE_URL . "owner/index.php?date=$date&filter=$filter");
+    header("Location: index.php?date=$date&filter=$filter"); exit;
 }
 
 $stmt = $pdo->prepare(
@@ -106,18 +109,9 @@ require __DIR__ . '/../includes/header.php';
 </section>
 
 <section class="grid grid-cols-1 sm:grid-cols-3 gap-6">
-  <div class="bg-white border border-[#E4BEB9] rounded-lg p-6">
-    <div class="text-xs font-semibold text-[#5B403D]">Pending Prep</div>
-    <div class="font-bold text-3xl font-mono"><?= $pendingCount ?></div>
-  </div>
-  <div class="bg-white border border-[#E4BEB9] rounded-lg p-6">
-    <div class="text-xs font-semibold text-[#5B403D]">Ready for Pickup</div>
-    <div class="font-bold text-3xl font-mono"><?= $readyCount ?></div>
-  </div>
-  <div class="bg-white border border-[#E4BEB9] rounded-lg p-6">
-    <div class="text-xs font-semibold text-[#5B403D]">Sales (<?= e($date) ?>)</div>
-    <div class="font-bold text-3xl font-mono text-[#15803D]">₱<?= number_format((float)$sales['revenue'], 2) ?></div>
-  </div>
+  <div class="bg-white border border-[#E4BEB9] rounded-lg p-6"><div class="text-xs font-semibold text-[#5B403D]">Pending Prep</div><div class="font-bold text-3xl font-mono"><?= $pendingCount ?></div></div>
+  <div class="bg-white border border-[#E4BEB9] rounded-lg p-6"><div class="text-xs font-semibold text-[#5B403D]">Ready for Pickup</div><div class="font-bold text-3xl font-mono"><?= $readyCount ?></div></div>
+  <div class="bg-white border border-[#E4BEB9] rounded-lg p-6"><div class="text-xs font-semibold text-[#5B403D]">Sales (<?= e($date) ?>)</div><div class="font-bold text-3xl font-mono text-[#15803D]">₱<?= number_format((float)$sales['revenue'], 2) ?></div></div>
 </section>
 
 <div class="flex items-center justify-between gap-3 border-b border-[#E4BEB9] pb-4">
@@ -180,7 +174,6 @@ require __DIR__ . '/../includes/header.php';
             <input type="hidden" name="order_id" value="<?= (int)$o['id'] ?>">
             <button class="text-sm px-4 py-2 rounded-md bg-[#93000B] text-white font-semibold">Mark Ready</button>
           </form>
-
         <?php elseif ($o['status'] === 'ready'): ?>
           <form method="post" class="bg-[#F5F3F3] border-2 border-[#15803D] rounded-md p-4 flex flex-col sm:flex-row gap-2 items-stretch sm:items-end">
             <input type="hidden" name="csrf" value="<?= csrf_token() ?>">

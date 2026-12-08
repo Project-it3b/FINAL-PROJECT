@@ -1,7 +1,10 @@
 <?php
 require_once __DIR__ . '/../includes/auth.php';
 require_login();
-if (!is_owner()) redirect(BASE_URL . 'admin/index.php');
+if (!is_owner()) {
+    http_response_code(403);
+    die('Forbidden: stall owners only.');
+}
 
 $stallId = my_stall_id();
 $date = $_GET['date'] ?? date('Y-m-d');

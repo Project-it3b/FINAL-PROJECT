@@ -1,7 +1,10 @@
 <?php
 require_once __DIR__ . '/../includes/auth.php';
 require_login();
-if (!is_admin()) redirect(BASE_URL . 'dashboard.php');
+if (!is_admin()) {
+    http_response_code(403);
+    die('Forbidden: admins only.');
+}
 
 $tab = $_GET['tab'] ?? 'logs';
 $cat = $_GET['cat'] ?? 'all';
@@ -11,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'revok
     $sid = (int)$_POST['session_id'];
     $pdo->prepare("UPDATE sessions SET is_active = 0 WHERE id = ?")->execute([$sid]);
     flash('Session revoked.');
-    redirect(BASE_URL . 'admin/activity.php?tab=sessions');
+    header('Location: activity.php?tab=sessions'); exit;
 }
 
 $logs = $pdo->query("SELECT * FROM activity_logs ORDER BY created_at DESC LIMIT 200")->fetchAll();
