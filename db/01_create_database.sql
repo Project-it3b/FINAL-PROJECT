@@ -1,0 +1,3 @@
+DROP DATABASE IF EXISTS canteen;
+CREATE DATABASE canteen CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE canteen;
