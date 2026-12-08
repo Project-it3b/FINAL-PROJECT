@@ -11,9 +11,9 @@ define('DB_PASS', '');
 
 // ---- Google OAuth ----
 
-define('GOOGLE_CLIENT_ID',     $_ENV['GOOGLE_CLIENT_ID']     ?? '');
-define('GOOGLE_CLIENT_SECRET', $_ENV['GOOGLE_CLIENT_SECRET'] ?? '');
-define('GOOGLE_REDIRECT_URI',  $_ENV['GOOGLE_REDIRECT_URI']  ?? BASE_URL . '/auth/google-callback.php');
+define('GOOGLE_CLIENT_ID',     '380394316754-ikam3322hbmti3cjvknvh5kk7gfhk3rt.apps.googleusercontent.com');
+define('GOOGLE_CLIENT_SECRET', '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');
+define('GOOGLE_REDIRECT_URI',  'http://localhost/FINAL-PROJECT/google_callback.php');
 
 try {
     $pdo = new PDO(

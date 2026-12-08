@@ -20,9 +20,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->execute([$email]);
         $u = $stmt->fetch();
 
-        if ($u && password_verify($pw, $u['password_hash'])) {
+        if ($u && !empty($u['password_hash']) && password_verify($pw, $u['password_hash'])) {
             $_SESSION['user'] = [
-                'id'       => $u['id'],
+                'id'       => (int)$u['id'],
                 'name'     => $u['full_name'],
                 'role'     => $u['role'],
                 'stall_id' => $u['stall_id'] !== null ? (int)$u['stall_id'] : null,
@@ -36,8 +36,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($u['role'] === 'admin')       { header('Location: admin/index.php'); exit; }
             header('Location: dashboard.php'); exit;
         }
-        log_activity($pdo, 'Failed sign-in', 'Invalid password for ' . $email, 'failed');
-        $error = 'Invalid email or password.';
+
+        if ($u && empty($u['password_hash']) && ($u['user_auth_provider'] ?? '') === 'google') {
+            $error = 'This account uses Google Sign-In. Please use the button below.';
+        } else {
+            $error = 'Invalid email or password.';
+        }
+        log_activity($pdo, 'Failed sign-in', 'Invalid login for ' . $email, 'failed');
     }
 
     if ($action === 'register') {
@@ -49,8 +54,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'All required fields must be filled.';
         } else {
             try {
-                $pdo->prepare('INSERT INTO users (email, password_hash, full_name, student_id) VALUES (?,?,?,?)')
-                    ->execute([$email, password_hash($pw, PASSWORD_DEFAULT), $name, $sid ?: null]);
+                $pdo->prepare('INSERT INTO users (email, password_hash, full_name, student_id, user_auth_provider) VALUES (?,?,?,?,?)')
+                    ->execute([$email, password_hash($pw, PASSWORD_DEFAULT), $name, $sid ?: null, 'local']);
                 flash('Account created. Please log in.');
                 header('Location: index.php'); exit;
             } catch (PDOException $ex) {
@@ -88,7 +93,21 @@ require __DIR__ . '/includes/header.php';
       </label>
       <button class="self-start px-5 py-2.5 rounded-md bg-[#93000B] text-white font-semibold">Login</button>
     </form>
+
+    <div class="flex items-center gap-3 text-xs text-[#5B403D] my-4">
+      <span class="flex-1 h-px bg-[#E4BEB9]"></span>
+      <span>or</span>
+      <span class="flex-1 h-px bg-[#E4BEB9]"></span>
+    </div>
+
+    <a href="google_login.php"
+       class="inline-flex items-center justify-center gap-2 w-full px-5 py-2.5 rounded-md bg-white border border-[#E4BEB9] text-[#5B403D] font-semibold hover:border-[#93000B]">
+      <img src="https://developers.google.com/identity/images/g-logo.png"
+           alt="Google" width="18" height="18">
+      Sign in with Google
+    </a>
   </div>
+
   <div class="bg-white border border-[#E4BEB9] rounded-lg p-6">
     <h2 class="font-bold text-2xl mb-4" style="font-family:Chivo,sans-serif">Register (Student)</h2>
     <form method="post" class="flex flex-col gap-4">
